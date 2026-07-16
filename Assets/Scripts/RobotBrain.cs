@@ -107,6 +107,8 @@ public class RobotBrain : Agent
 #endif
             rb.angularVelocity = Vector3.zero;
         }
+        rb.WakeUp();
+
 
         gripper?.ResetGripper();
         yoloCamera?.ResetServo();
@@ -228,20 +230,21 @@ public class RobotBrain : Agent
 
     public override void OnActionReceived(ActionBuffers actions)
     {
-        if (gripper != null && gripper.hasBall)
+        bool holdingBall = gripper != null && gripper.hasBall;
+
+        if (holdingBall)
         {
-            track?.Move(0f, 0f);
             holdTicks++;
+
             AddReward(holdShaping);
+
             if (holdTicks >= holdTicksToWin)
             {
                 AddReward(successBonus);
                 RecordGrabSuccess();
-                if (verboseLogs)
-                    Debug.Log($"[RobotBrain] SUCCESS grab scenario={activeScenario} bonus={successBonus}");
                 EndEpisode();
+                return;
             }
-            return;
         }
 
         float rawGas = actions.ContinuousActions[0];
@@ -264,6 +267,8 @@ public class RobotBrain : Agent
             steering = rawSteer;
             cameraYawInput = rawCam;
         }
+        if (rb != null && rb.IsSleeping())
+            rb.WakeUp();
 
         track?.Move(gas, steering);
         yoloCamera?.RotateCamera(cameraYawInput);
