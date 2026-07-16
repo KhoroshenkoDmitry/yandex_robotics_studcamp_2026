@@ -205,13 +205,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 330585543}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -6.5, y: 0.02, z: -10}
+  m_LocalRotation: {x: 0, y: 1, z: 0, w: 0}
+  m_LocalPosition: {x: 0, y: 0.3, z: 1.55}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 180, z: 0}
 --- !u!114 &330585547
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -281,7 +281,7 @@ Transform:
   m_GameObject: {fileID: 335600625}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -6.47207, y: -0.0036199987, z: -8.17706}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -553,7 +553,7 @@ Transform:
   m_GameObject: {fileID: 756633063}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -5.9256, y: -0.118, z: -9.425}
+  m_LocalPosition: {x: 0, y: 0.027, z: 0.512}
   m_LocalScale: {x: 0.05, y: 0.05, z: 0.05}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -793,7 +793,7 @@ Transform:
   m_GameObject: {fileID: 1781412127}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.7835, y: -0.14, z: 1.9538}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 5.3868, y: 1, z: 2.8088}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -920,13 +920,13 @@ MonoBehaviour:
     maxStep: 0
   hasUpgradedFromAgentParameters: 1
   MaxStep: 0
-  track: {fileID: 0}
-  sensors: {fileID: 0}
-  yoloCamera: {fileID: 8861201381141570225}
-  gripper: {fileID: 0}
-  rb: {fileID: 0}
+  track: {fileID: 2075568575}
+  sensors: {fileID: 2075568577}
+  yoloCamera: {fileID: 9116700322225718177}
+  gripper: {fileID: 2075568576}
+  rb: {fileID: 2075568578}
   arena: {fileID: 935875571}
-  rosBridge: {fileID: 0}
+  rosBridge: {fileID: 2075568570}
   startAnchor: {fileID: 335600626}
   arenaHalfExtent: 6
   fallY: -0.5
@@ -993,7 +993,6 @@ MonoBehaviour:
   ballLayer:
     serializedVersion: 2
     m_Bits: 256
-  sensors: {fileID: 0}
 --- !u!114 &2075568577
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1046,7 +1045,7 @@ Rigidbody:
     m_Bits: 0
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
-  m_UseGravity: 0
+  m_UseGravity: 1
   m_IsKinematic: 0
   m_Interpolate: 0
   m_Constraints: 80
@@ -1060,7 +1059,7 @@ Transform:
   m_GameObject: {fileID: 2075568569}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -5.95189, y: 0.50524, z: -9.93923}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -1373,6 +1372,7 @@ GameObject:
   - component: {fileID: 4598135754014201363}
   - component: {fileID: 4153356996126187013}
   - component: {fileID: 2476157548832716609}
+  - component: {fileID: 9116700322225718177}
   m_Layer: 0
   m_Name: Camera
   m_TagString: Untagged
@@ -1493,7 +1493,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1760730590472058666}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a79441f348de89743a2939f4d699eac1, type: 3}
   m_Name: 
@@ -2199,13 +2199,13 @@ Camera:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1760730590472058666}
-  m_Enabled: 0
+  m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 1
   m_BackGroundColor: {r: 0.19215687, g: 0.3019608, b: 0.4745098, a: 0}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
-  m_FOVAxisMode: 0
+  m_FOVAxisMode: 1
   m_Iso: 200
   m_ShutterSpeed: 0.005
   m_Aperture: 16
@@ -3128,9 +3128,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1028018961918252474}
-  - component: {fileID: 8861201381141570226}
-  - component: {fileID: 8861201381141570225}
-  - component: {fileID: 8861201381141570224}
   m_Layer: 0
   m_Name: cam
   m_TagString: Untagged
@@ -3148,7 +3145,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0.70706797, y: -0.008455047, z: -0.7070563, w: -0.0074098064}
   m_LocalPosition: {x: 0.67038214, y: 0.4044677, z: -0.13719119}
-  m_LocalScale: {x: 100, y: 100, z: 100}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1028018961918252474}
@@ -3228,7 +3225,7 @@ Transform:
   m_GameObject: {fileID: 6470135395350096875}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: -0.7071068, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: -0.53511, y: -0.6452404, z: 0.45823002}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 0.0792393, y: 0.0792393, z: 0.0792393}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -3260,123 +3257,6 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 0.8811272, z: 2.319782}
   m_Center: {x: 0, y: 0.17842588, z: 0.028912902}
---- !u!114 &8861201381141570224
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8372386342604934470}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a79441f348de89743a2939f4d699eac1, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalCameraData
-  m_RenderShadows: 1
-  m_RequiresDepthTextureOption: 2
-  m_RequiresOpaqueTextureOption: 2
-  m_CameraType: 0
-  m_Cameras: []
-  m_RendererIndex: -1
-  m_VolumeLayerMask:
-    serializedVersion: 2
-    m_Bits: 1
-  m_VolumeTrigger: {fileID: 0}
-  m_VolumeFrameworkUpdateModeOption: 2
-  m_RenderPostProcessing: 0
-  m_Antialiasing: 0
-  m_AntialiasingQuality: 2
-  m_StopNaN: 0
-  m_Dithering: 0
-  m_ClearDepth: 1
-  m_AllowXRRendering: 1
-  m_AllowHDROutput: 1
-  m_UseScreenCoordOverride: 0
-  m_ScreenSizeOverride: {x: 0, y: 0, z: 0, w: 0}
-  m_ScreenCoordScaleBias: {x: 0, y: 0, z: 0, w: 0}
-  m_RequiresDepthTexture: 0
-  m_RequiresColorTexture: 0
-  m_TaaSettings:
-    m_Quality: 3
-    m_FrameInfluence: 0.1
-    m_JitterScale: 1
-    m_MipBias: 0
-    m_VarianceClampScale: 0.9
-    m_ContrastAdaptiveSharpening: 0
-  m_Version: 2
---- !u!114 &8861201381141570225
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8372386342604934470}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4381f3c7d5b41324e9cfaa369bf5d3ef, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SimulatedYoloCamera
-  targetBall: {fileID: 756633067}
-  ballTag: TargetBall
-  maxViewDistance: 2
-  horizontalFovDeg: 40
-  occlusionMask:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  servoYaw: {fileID: 574313923}
-  maxYawDeg: 60
-  turnSpeedDeg: 120
---- !u!20 &8861201381141570226
-Camera:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8372386342604934470}
-  m_Enabled: 0
-  serializedVersion: 2
-  m_ClearFlags: 1
-  m_BackGroundColor: {r: 0.19215687, g: 0.3019608, b: 0.4745098, a: 0}
-  m_projectionMatrixMode: 1
-  m_GateFitMode: 2
-  m_FOVAxisMode: 0
-  m_Iso: 200
-  m_ShutterSpeed: 0.005
-  m_Aperture: 16
-  m_FocusDistance: 10
-  m_FocalLength: 50
-  m_BladeCount: 5
-  m_Curvature: {x: 2, y: 11}
-  m_BarrelClipping: 0.25
-  m_Anamorphism: 0
-  m_SensorSize: {x: 36, y: 24}
-  m_LensShift: {x: 0, y: 0}
-  m_NormalizedViewPortRect:
-    serializedVersion: 2
-    x: 0
-    y: 0
-    width: 1
-    height: 1
-  near clip plane: 0.3
-  far clip plane: 1000
-  field of view: 60
-  orthographic: 0
-  orthographic size: 5
-  m_Depth: 0
-  m_CullingMask:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_RenderingPath: -1
-  m_TargetTexture: {fileID: 0}
-  m_TargetDisplay: 0
-  m_TargetEye: 3
-  m_HDR: 1
-  m_AllowMSAA: 1
-  m_AllowDynamicResolution: 0
-  m_ForceIntoRT: 0
-  m_OcclusionCulling: 1
-  m_StereoConvergence: 10
-  m_StereoSeparation: 0.022
 --- !u!4 &8949427690596203446
 Transform:
   m_ObjectHideFlags: 0
@@ -3401,12 +3281,34 @@ Transform:
   m_GameObject: {fileID: 1760730590472058666}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.7038772, z: -0, w: 0.7103217}
-  m_LocalPosition: {x: 0.357, y: 1.015, z: -0.157}
+  m_LocalPosition: {x: 0.661, y: 0.443, z: -0.128}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1028018961918252474}
   m_LocalEulerAnglesHint: {x: 0, y: 89.478, z: 0}
+--- !u!114 &9116700322225718177
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1760730590472058666}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4381f3c7d5b41324e9cfaa369bf5d3ef, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SimulatedYoloCamera
+  targetBall: {fileID: 756633067}
+  ballTag: TargetBall
+  maxViewDistance: 2
+  horizontalFovDeg: 40
+  occlusionMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  servoYaw: {fileID: 574313923}
+  maxYawDeg: 60
+  turnSpeedDeg: 120
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

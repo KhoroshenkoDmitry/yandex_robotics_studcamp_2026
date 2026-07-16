@@ -11,30 +11,28 @@ public class GripperController : MonoBehaviour
     public float grabRadius = 0.08f;
     public LayerMask ballLayer;
 
-    [Header("External sensor")]
-    public VirtualSensors sensors;
-
 
     public bool hasBall { get; private set; }
-    public bool HasBall => hasBall;
 
 
     private Transform heldBall;
     private Rigidbody heldRb;
-    private Collider heldCol;
+    private Collider heldCollider;
 
-    private Vector3 originalScale;
 
-    private int command = 0;
+    private Vector3 savedWorldScale;
+
+    private int command;
+
 
 
     // ==========================
-    // ML-Agent API
+    // API
     // ==========================
 
-    public void SetCommand(int discreteCommand)
+    public void SetCommand(int cmd)
     {
-        command = discreteCommand;
+        command = cmd;
     }
 
 
@@ -58,46 +56,51 @@ public class GripperController : MonoBehaviour
 
 
 
-    // ==========================
-    // Physics loop
-    // ==========================
-
     private void FixedUpdate()
     {
         if (command == 1)
-        {
             TryGrab();
-        }
-        else if (command == 2)
-        {
+
+        if (command == 2)
             Release();
-        }
     }
 
 
 
-    private bool DetectBall()
+    // ==========================
+    // GRAB
+    // ==========================
+
+
+    private bool FindBall(out Collider ball)
     {
-        Transform point = sensorPoint != null
+        ball = null;
+
+
+        Transform p = sensorPoint != null
             ? sensorPoint
             : holdPoint;
 
 
-        if (point == null)
+        if (p == null)
             return false;
 
 
-        Collider[] hits = Physics.OverlapSphere(
-            point.position,
-            grabRadius,
-            ballLayer
-        );
+        Collider[] hits =
+            Physics.OverlapSphere(
+                p.position,
+                grabRadius,
+                ballLayer
+            );
 
 
         foreach (Collider c in hits)
         {
             if (c.CompareTag(ballTag))
+            {
+                ball = c;
                 return true;
+            }
         }
 
 
@@ -112,94 +115,102 @@ public class GripperController : MonoBehaviour
             return;
 
 
-        if (!DetectBall())
+        if (!FindBall(out Collider ball))
             return;
 
 
 
-        Collider[] hits = Physics.OverlapSphere(
-            sensorPoint.position,
-            grabRadius,
-            ballLayer
+        heldBall = ball.transform;
+
+        heldRb = heldBall.GetComponent<Rigidbody>();
+
+        heldCollider = heldBall.GetComponent<Collider>();
+
+
+        // сохраняем мировой размер
+        savedWorldScale = heldBall.lossyScale;
+
+
+
+        // выключаем физику
+
+        if (heldRb)
+        {
+            heldRb.isKinematic = true;
+            heldRb.useGravity = false;
+
+            heldRb.linearVelocity = Vector3.zero;
+            heldRb.angularVelocity = Vector3.zero;
+        }
+
+
+        if (heldCollider)
+            heldCollider.enabled = false;
+
+
+
+        Transform parent =
+            holdPoint != null
+            ? holdPoint
+            : transform;
+
+
+
+        // привязываем
+
+        heldBall.SetParent(
+            parent,
+            false
         );
 
 
-        foreach (Collider c in hits)
-        {
-
-            if (!c.CompareTag(ballTag))
-                continue;
-
-
-            heldBall = c.transform;
-
-
-            heldRb = heldBall.GetComponent<Rigidbody>();
-            heldCol = heldBall.GetComponent<Collider>();
-
-
-            originalScale = heldBall.localScale;
+        heldBall.localPosition = Vector3.zero;
+        heldBall.localRotation = Quaternion.identity;
 
 
 
-            // отключаем физику
-
-            if (heldRb != null)
-            {
-                heldRb.linearVelocity = Vector3.zero;
-                heldRb.angularVelocity = Vector3.zero;
-
-                heldRb.isKinematic = true;
-                heldRb.useGravity = false;
-            }
-
-
-            if (heldCol != null)
-                heldCol.enabled = false;
+        // восстанавливаем мировой размер
+        RestoreWorldScale();
 
 
 
-            Transform parent =
-                holdPoint != null
-                ? holdPoint
-                : sensorPoint;
+        hasBall = true;
 
 
-
-            // ВАЖНО
-            // false сохраняет локальные координаты
-
-            heldBall.SetParent(
-                parent,
-                false
-            );
-
-
-            heldBall.localPosition = Vector3.zero;
-            heldBall.localRotation = Quaternion.identity;
-
-
-            // возвращаем размер
-
-            heldBall.localScale = originalScale;
-
-
-
-            hasBall = true;
-
-
-            Debug.Log("BALL GRABBED");
-
-
-            return;
-        }
+        Debug.Log("BALL GRABBED");
     }
 
 
 
+
+    private void RestoreWorldScale()
+    {
+        if (heldBall == null)
+            return;
+
+
+        Vector3 ps = heldBall.parent.lossyScale;
+
+
+        heldBall.localScale =
+            new Vector3(
+                savedWorldScale.x / ps.x,
+                savedWorldScale.y / ps.y,
+                savedWorldScale.z / ps.z
+            );
+    }
+
+
+
+
+
+    // ==========================
+    // RELEASE
+    // ==========================
+
+
     public void Release()
     {
-
         if (!hasBall || heldBall == null)
         {
             hasBall = false;
@@ -207,20 +218,29 @@ public class GripperController : MonoBehaviour
         }
 
 
+        // сначала запоминаем мировой размер
 
-        heldBall.SetParent(null);
-
-
-        heldBall.localScale = originalScale;
+        savedWorldScale = heldBall.lossyScale;
 
 
 
-        if (heldCol != null)
-            heldCol.enabled = true;
+        heldBall.SetParent(
+            null,
+            true
+        );
+
+
+        heldBall.localScale =
+            savedWorldScale;
 
 
 
-        if (heldRb != null)
+        if (heldCollider)
+            heldCollider.enabled = true;
+
+
+
+        if (heldRb)
         {
             heldRb.isKinematic = false;
             heldRb.useGravity = true;
@@ -233,7 +253,7 @@ public class GripperController : MonoBehaviour
 
         heldBall = null;
         heldRb = null;
-        heldCol = null;
+        heldCollider = null;
 
 
         hasBall = false;
@@ -246,7 +266,6 @@ public class GripperController : MonoBehaviour
 
     private void OnDrawGizmos()
     {
-
         if (sensorPoint)
         {
             Gizmos.color = Color.red;
@@ -265,7 +284,5 @@ public class GripperController : MonoBehaviour
                 0.03f
             );
         }
-
     }
-
 }

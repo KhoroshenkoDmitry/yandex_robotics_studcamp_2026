@@ -120,6 +120,17 @@ public class TrackController : MonoBehaviour
     Vector3.up,
     Color.red
 );
+        Debug.DrawRay(
+    transform.position,
+    transform.forward * 2f,
+    Color.blue
+);
+
+        Debug.DrawRay(
+            transform.position,
+            transform.right * 2f,
+            Color.red
+        );
         float battery =
             Mathf.Clamp01(batteryScale);
 
