@@ -1,281 +1,211 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
+
 
 public class GripperController : MonoBehaviour
 {
-    [Header("Points")]
+
     public Transform holdPoint;
+
+
     public Transform sensorPoint;
 
-    [Header("Detection")]
-    public string ballTag = "TargetBall";
-    public float grabRadius = 0.08f;
+
+    public float grabDistance = 0.08f;
+
+
     public LayerMask ballLayer;
 
 
-    public bool hasBall { get; private set; }
+
+    public bool gripperIR;
 
 
-    private Transform heldBall;
+
+    private GameObject heldBall;
+
     private Rigidbody heldRb;
+
     private Collider heldCollider;
 
 
-    private Vector3 savedWorldScale;
 
-    private int command;
-
-
-
-    // ==========================
-    // API
-    // ==========================
-
-    public void SetCommand(int cmd)
+    void Update()
     {
-        command = cmd;
-    }
 
-
-    public void CloseGripper()
-    {
-        command = 1;
-    }
-
-
-    public void OpenGripper()
-    {
-        command = 2;
-    }
-
-
-    public void ResetGripper()
-    {
-        Release();
-        command = 0;
-    }
+        UpdateGripperIR();
 
 
 
-    private void FixedUpdate()
-    {
-        if (command == 1)
-            TryGrab();
+        if (Keyboard.current.spaceKey.wasPressedThisFrame)
+        {
+            Grab();
+        }
 
-        if (command == 2)
+
+
+        if (Keyboard.current.leftShiftKey.wasPressedThisFrame)
+        {
             Release();
+        }
+
     }
 
 
 
-    // ==========================
-    // GRAB
-    // ==========================
 
 
-    private bool FindBall(out Collider ball)
+    void UpdateGripperIR()
     {
-        ball = null;
-
-
-        Transform p = sensorPoint != null
-            ? sensorPoint
-            : holdPoint;
-
-
-        if (p == null)
-            return false;
-
 
         Collider[] hits =
             Physics.OverlapSphere(
-                p.position,
-                grabRadius,
+                sensorPoint.position,
+                grabDistance,
                 ballLayer
             );
 
 
-        foreach (Collider c in hits)
+        gripperIR = false;
+
+
+        foreach (Collider hit in hits)
         {
-            if (c.CompareTag(ballTag))
+
+            if (hit.CompareTag("TargetBall"))
             {
-                ball = c;
-                return true;
+                gripperIR = true;
+                break;
             }
+
         }
 
-
-        return false;
     }
 
 
 
-    private void TryGrab()
+
+
+
+
+    public void Grab()
     {
-        if (hasBall)
-            return;
 
-
-        if (!FindBall(out Collider ball))
-            return;
-
-
-
-        heldBall = ball.transform;
-
-        heldRb = heldBall.GetComponent<Rigidbody>();
-
-        heldCollider = heldBall.GetComponent<Collider>();
-
-
-        // сохраняем мировой размер
-        savedWorldScale = heldBall.lossyScale;
-
-
-
-        // выключаем физику
-
-        if (heldRb)
+        if (!gripperIR)
         {
-            heldRb.isKinematic = true;
-            heldRb.useGravity = false;
-
-            heldRb.linearVelocity = Vector3.zero;
-            heldRb.angularVelocity = Vector3.zero;
+            //Debug.Log("No ball detected");
+            return;
         }
 
 
-        if (heldCollider)
-            heldCollider.enabled = false;
 
-
-
-        Transform parent =
-            holdPoint != null
-            ? holdPoint
-            : transform;
-
-
-
-        // привязываем
-
-        heldBall.SetParent(
-            parent,
-            false
-        );
-
-
-        heldBall.localPosition = Vector3.zero;
-        heldBall.localRotation = Quaternion.identity;
-
-
-
-        // восстанавливаем мировой размер
-        RestoreWorldScale();
-
-
-
-        hasBall = true;
-
-
-        Debug.Log("BALL GRABBED");
-    }
-
-
-
-
-    private void RestoreWorldScale()
-    {
-        if (heldBall == null)
-            return;
-
-
-        Vector3 ps = heldBall.parent.lossyScale;
-
-
-        heldBall.localScale =
-            new Vector3(
-                savedWorldScale.x / ps.x,
-                savedWorldScale.y / ps.y,
-                savedWorldScale.z / ps.z
+        Collider[] hits =
+            Physics.OverlapSphere(
+                sensorPoint.position,
+                grabDistance,
+                ballLayer
             );
+
+
+
+        foreach (Collider hit in hits)
+        {
+
+            if (hit.CompareTag("TargetBall"))
+            {
+
+                heldBall = hit.gameObject;
+
+
+                heldRb =
+                    heldBall.GetComponent<Rigidbody>();
+
+
+                heldCollider =
+                    heldBall.GetComponent<Collider>();
+
+
+
+
+                heldRb.isKinematic = true;
+
+                heldCollider.enabled = false;
+
+
+
+
+                heldBall.transform.SetParent(
+                    holdPoint
+                );
+
+
+                heldBall.transform.localPosition =
+                    Vector3.zero;
+
+
+                heldBall.transform.localRotation =
+                    Quaternion.identity;
+
+
+
+                Debug.Log("BALL GRABBED");
+
+
+                return;
+
+            }
+
+        }
+
     }
 
 
 
 
 
-    // ==========================
-    // RELEASE
-    // ==========================
+
 
 
     public void Release()
     {
-        if (!hasBall || heldBall == null)
-        {
-            hasBall = false;
+
+        if (heldBall == null)
             return;
-        }
-
-
-        // сначала запоминаем мировой размер
-
-        savedWorldScale = heldBall.lossyScale;
 
 
 
-        heldBall.SetParent(
-            null,
-            true
-        );
-
-
-        heldBall.localScale =
-            savedWorldScale;
+        heldBall.transform.SetParent(null);
 
 
 
-        if (heldCollider)
-            heldCollider.enabled = true;
+        heldCollider.enabled = true;
 
 
-
-        if (heldRb)
-        {
-            heldRb.isKinematic = false;
-            heldRb.useGravity = true;
-
-            heldRb.linearVelocity = Vector3.zero;
-            heldRb.angularVelocity = Vector3.zero;
-        }
+        heldRb.isKinematic = false;
 
 
 
         heldBall = null;
+
+
         heldRb = null;
+
+
         heldCollider = null;
 
 
-        hasBall = false;
-
 
         Debug.Log("BALL RELEASED");
+
     }
 
 
 
-    private void OnDrawGizmos()
+
+
+
+    void OnDrawGizmos()
     {
-        if (sensorPoint)
-        {
-            Gizmos.color = Color.red;
-            Gizmos.DrawWireSphere(
-                sensorPoint.position,
-                grabRadius
-            );
-        }
-
-
         if (holdPoint)
         {
             Gizmos.color = Color.green;
@@ -284,5 +214,20 @@ public class GripperController : MonoBehaviour
                 0.03f
             );
         }
+
+
+        if (sensorPoint)
+        {
+            Gizmos.color = Color.red;
+            Gizmos.DrawSphere(
+                sensorPoint.position,
+                0.03f
+            );
+        }
     }
+    public bool HasBall()
+    {
+        return heldBall != null;
+    }
+
 }

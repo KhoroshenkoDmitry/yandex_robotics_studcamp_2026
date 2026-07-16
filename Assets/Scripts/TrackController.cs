@@ -1,15 +1,25 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
+
+/// <summary>
+/// Управление гусеницами GFS-X:
+/// дифференциал → PWM → MovePosition/MoveRotation.
+/// WASD управление:
+/// W/S - газ
+/// A/D - поворот
+/// </summary>
 
 [RequireComponent(typeof(Rigidbody))]
 public class TrackController : MonoBehaviour
 {
-    [Header("Calibrate")]
+    [Header("Калибровка")]
     public float moveSpeed = 0.57f;
     public float turnSpeed = 120f;
+    [Range(0f, 1f)]
+    public float turnK = 0.30f;
+
     public float maxLinearCmd = 0.25f;
 
-    [Header("Differential Drive")]
-    public float trackWidth = 0.35f;
 
     [Header("PWM")]
     public float speedToPwm = 200f;
@@ -17,32 +27,10 @@ public class TrackController : MonoBehaviour
     public float minMotorPwm = 50f;
     public float maxPwmStep = 15f;
 
-    [Range(0.01f, 0.5f)]
-    public float smoothing = 0.1f;
 
-
-    [Header("Commands")]
-    [Range(-1f, 1f)]
+    [Header("Команды (-1...1)")]
     public float gas;
-
-    [Range(-1f, 1f)]
     public float steer;
-
-
-    [Header("Testing")]
-    public bool useKeyboard;
-
-
-    [HideInInspector]
-    public float batteryScale = 1f;
-
-
-    public float LastAppliedLinearSpeed { get; private set; }
-
-    public float TimeOfLastCommand { get; private set; }
-
-    public float TimeOfFirstMotionAfterCommand { get; private set; } = -1f;
-
 
 
     private Rigidbody rb;
@@ -50,28 +38,11 @@ public class TrackController : MonoBehaviour
     private float prevLeftPwm;
     private float prevRightPwm;
 
-    private bool awaitingMotion;
-
-
-
-    public void Move(float g, float s)
-    {
-        gas = Mathf.Clamp(g, -1f, 1f);
-        steer = Mathf.Clamp(s, -1f, 1f);
-
-        TimeOfLastCommand = Time.time;
-
-        awaitingMotion = true;
-        TimeOfFirstMotionAfterCommand = -1f;
-    }
-
 
 
     private void Awake()
     {
         rb = GetComponent<Rigidbody>();
-
-        rb.isKinematic = false;
 
         rb.interpolation =
             RigidbodyInterpolation.Interpolate;
@@ -79,176 +50,132 @@ public class TrackController : MonoBehaviour
         rb.collisionDetectionMode =
             CollisionDetectionMode.Continuous;
 
+        rb.linearDamping = 9f;
+        rb.angularDamping = 9f;
 
-        rb.constraints =
+
+        rb.constraints |=
             RigidbodyConstraints.FreezeRotationX |
             RigidbodyConstraints.FreezeRotationZ;
-
-
-#if UNITY_6000_0_OR_NEWER
-        rb.linearDamping = 1.5f;
-        rb.angularDamping = 2f;
-#else
-        rb.drag = 1.5f;
-        rb.angularDrag = 2f;
-#endif
     }
+
 
 
 
     private void Update()
     {
-        if (useKeyboard)
-        {
-            Move(
-                Input.GetAxisRaw("RobotForward"),
-                Input.GetAxisRaw("RobotSteer")
-            );
-        }
+        ReadKeyboard();
     }
+
+
+
+
+
+    private void ReadKeyboard()
+    {
+        gas = 0f;
+        steer = 0f;
+
+
+        if (Keyboard.current == null)
+            return;
+
+
+
+        // газ
+
+        if (Keyboard.current.wKey.isPressed)
+            gas += 1f;
+
+
+        if (Keyboard.current.sKey.isPressed)
+            gas -= 1f;
+
+
+
+        // поворот
+
+        if (Keyboard.current.aKey.isPressed)
+            steer -= 1f;
+
+
+        if (Keyboard.current.dKey.isPressed)
+            steer += 1f;
+    }
+
+
+
 
 
 
 
     private void FixedUpdate()
     {
-        if (rb == null)
-            rb = GetComponent<Rigidbody>();
-
-        Debug.DrawRay(
-    rb.worldCenterOfMass,
-    Vector3.up,
-    Color.red
-);
-        Debug.DrawRay(
-    transform.position,
-    transform.forward * 2f,
-    Color.blue
-);
-
-        Debug.DrawRay(
-            transform.position,
-            transform.right * 2f,
-            Color.red
-        );
-        float battery =
-            Mathf.Clamp01(batteryScale);
-
-
-
         float g =
-            Mathf.Clamp(gas, -1f, 1f);
+            Mathf.Clamp(
+                gas,
+                -1f,
+                1f
+            );
+
 
         float s =
-            Mathf.Clamp(steer, -1f, 1f);
-
-
-
-        /*
-         * Ограничение скорости команды.
-         * Это то, что рандомизирует RobotBrain.
-         */
-        float maxSpeed =
-            maxLinearCmd * battery;
-
-
-
-        float linear =
-            g * maxSpeed;
-
-
-
-        /*
-         * Дифференциальный привод:
-         *
-         * левый мотор
-         * правый мотор
-         */
-        float leftCommand =
-            linear - s * maxSpeed;
-
-
-        float rightCommand =
-            linear + s * maxSpeed;
-
-
-
-        leftCommand =
             Mathf.Clamp(
-                leftCommand,
-                -maxSpeed,
-                maxSpeed
-            );
-
-
-        rightCommand =
-            Mathf.Clamp(
-                rightCommand,
-                -maxSpeed,
-                maxSpeed
+                steer,
+                -1f,
+                1f
             );
 
 
 
-
-        /*
-         * PWM модель
-         */
-
-        float stepLimit =
-            Mathf.Lerp(
-                maxPwmStep,
-                2f,
-                Mathf.Clamp01(smoothing)
-            );
+        MixTracks(
+            g,
+            s,
+            out float vLeft,
+            out float vRight
+        );
 
 
 
         float leftPwm =
             ApplyMotorModel(
-                leftCommand * speedToPwm,
-                ref prevLeftPwm,
-                stepLimit
+                vLeft * speedToPwm,
+                ref prevLeftPwm
             );
 
 
         float rightPwm =
             ApplyMotorModel(
-                rightCommand * speedToPwm,
-                ref prevRightPwm,
-                stepLimit
+                vRight * speedToPwm,
+                ref prevRightPwm
             );
 
 
 
-        float leftSpeed =
+        float effLeft =
             leftPwm / speedToPwm;
 
 
-        float rightSpeed =
+        float effRight =
             rightPwm / speedToPwm;
 
 
 
-        /*
-         * Реальная кинематика гусеничной платформы
-         */
-
-        float linearVelocity =
-            (leftSpeed + rightSpeed) * 0.5f;
+        float v =
+            0.5f *
+            (effRight + effLeft);
 
 
 
-        float angularVelocity =
-            (rightSpeed - leftSpeed)
-            /
-            Mathf.Max(trackWidth, 0.001f);
+        float diff =
+            effRight - effLeft;
 
 
 
-        LastAppliedLinearSpeed =
-            linearVelocity;
-
+        float yawDegPerSec =
+            (diff /
+            (2f * Mathf.Max(moveSpeed, 1e-4f)))
+            * turnSpeed;
 
 
 
@@ -257,18 +184,17 @@ public class TrackController : MonoBehaviour
 
 
 
-        Vector3 movement =
-            transform.forward *
-            linearVelocity *
-            dt;
+        Vector3 delta =
+            transform.right *
+            (v * dt);
 
 
-        movement.y = 0f;
+        delta.y = 0f;
 
 
 
         rb.MovePosition(
-            rb.position + movement
+            rb.position + delta
         );
 
 
@@ -277,33 +203,57 @@ public class TrackController : MonoBehaviour
             rb.rotation *
             Quaternion.Euler(
                 0f,
-                angularVelocity *
-                Mathf.Rad2Deg *
-                dt,
+                yawDegPerSec * dt,
                 0f
             )
         );
-
-
-
-
-#if UNITY_6000_0_OR_NEWER
-        float speed =
-            rb.linearVelocity.magnitude;
-#else
-        float speed =
-            rb.velocity.magnitude;
-#endif
-
-
-        if (awaitingMotion && speed > 0.02f)
-        {
-            TimeOfFirstMotionAfterCommand =
-                Time.time;
-
-            awaitingMotion = false;
-        }
     }
+
+
+
+
+
+
+
+    private void MixTracks(
+        float g,
+        float s,
+        out float vLeft,
+        out float vRight
+    )
+    {
+        float linear =
+            Mathf.Clamp(
+                g * moveSpeed,
+                -maxLinearCmd,
+                maxLinearCmd
+            );
+
+
+        float turn =
+            s *
+            turnK *
+            moveSpeed;
+
+
+
+        vLeft =
+            Mathf.Clamp(
+                linear - turn,
+                -moveSpeed,
+                moveSpeed
+            );
+
+
+        vRight =
+            Mathf.Clamp(
+                linear + turn,
+                -moveSpeed,
+                moveSpeed
+            );
+    }
+
+
 
 
 
@@ -311,48 +261,47 @@ public class TrackController : MonoBehaviour
 
     private float ApplyMotorModel(
         float rawPwm,
-        ref float previous,
-        float stepLimit)
+        ref float previous
+    )
     {
-
         float sign =
             Mathf.Sign(rawPwm);
 
 
-        float magnitude =
+        float mag =
             Mathf.Abs(rawPwm);
 
 
 
-        if (magnitude < motorDeadzone)
+        if (mag < motorDeadzone)
         {
-            magnitude = 0f;
+            mag = 0f;
         }
-        else if (magnitude < minMotorPwm)
+        else if (mag < minMotorPwm)
         {
-            magnitude = minMotorPwm;
+            mag = minMotorPwm;
         }
 
 
 
-        magnitude =
+        mag =
             Mathf.Min(
-                magnitude,
+                mag,
                 100f
             );
 
 
 
         float target =
-            sign * magnitude;
+            sign * mag;
 
 
 
         previous +=
             Mathf.Clamp(
                 target - previous,
-                -stepLimit,
-                stepLimit
+                -maxPwmStep,
+                maxPwmStep
             );
 
 

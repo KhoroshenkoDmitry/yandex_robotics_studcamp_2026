@@ -1,99 +1,328 @@
 using UnityEngine;
-
+using System.Collections.Generic;
 
 public class VirtualSensors : MonoBehaviour
 {
+    private float debugTimer;
+
+    private Collider[] robotColliders;
+
+
     [Header("Sensor Points")]
     public Transform centerPoint;
     public Transform leftIRPoint;
     public Transform rightIRPoint;
     public Transform gripperIRPoint;
 
+
     [Header("Ultrasonic")]
-    public float ultrasonicRange = 2f;
+    public float ultrasonicRange = 2.0f;
     public int ultrasonicRays = 7;
     public float ultrasonicAngle = 30f;
 
-    [Header("IR")]
-    public float irRange = 0.15f;
-    public float gripperRange = 0.08f;
-    public LayerMask ballLayer = ~0;
-    public string ballTag = "TargetBall";
+
+    [Header("IR Sensors")]
+    public float irRange = 0.5f;
+
+
+    [Header("Gripper IR")]
+    public float gripperRange = 0.3f;
+    public LayerMask ballLayer;
+
 
     [Header("Debug")]
     public bool drawDebug = true;
 
+
+
+    [HideInInspector]
     public float ultrasonic;
-    public float ultrasonicDist => ultrasonic;
+
+    [HideInInspector]
     public float leftIR;
+
+    [HideInInspector]
     public float rightIR;
+
+    [HideInInspector]
     public float gripperIR;
 
-    public float UltrasonicNormalized => ultrasonic;
-    public float LeftIR => leftIR;
-    public float RightIR => rightIR;
-    public float GripperIR => gripperIR;
 
-    private void Update()
+
+    void Start()
+    {
+        robotColliders =
+            GetComponentsInChildren<Collider>();
+    }
+
+
+
+    void Update()
     {
         ultrasonic = ReadUltrasonic();
+
         leftIR = ReadIR(leftIRPoint);
         rightIR = ReadIR(rightIRPoint);
+
         gripperIR = ReadGripperIR();
+
+
+
+        debugTimer += Time.deltaTime;
+
+
+        
     }
 
-    private float ReadUltrasonic()
-    {
-        if (centerPoint == null) return 1f;
 
+
+
+    bool IsOwnCollider(Collider col)
+    {
+        foreach (Collider own in robotColliders)
+        {
+            if (col == own)
+                return true;
+        }
+
+        return false;
+    }
+
+
+
+
+
+    // ==========================
+    // ULTRASONIC
+    // ==========================
+
+    float ReadUltrasonic()
+    {
         float minDistance = ultrasonicRange;
+
+
         for (int i = 0; i < ultrasonicRays; i++)
         {
-            float t = ultrasonicRays <= 1 ? 0.5f : i / (float)(ultrasonicRays - 1);
-            float angle = Mathf.Lerp(-ultrasonicAngle * 0.5f, ultrasonicAngle * 0.5f, t);
-            Vector3 direction = Quaternion.AngleAxis(angle, centerPoint.up) * centerPoint.forward;
 
-            if (Physics.Raycast(centerPoint.position, direction, out RaycastHit hit, ultrasonicRange))
+            float angle = Mathf.Lerp(
+                -ultrasonicAngle / 2,
+                ultrasonicAngle / 2,
+                i / (float)(ultrasonicRays - 1)
+            );
+
+
+            Quaternion rotation =
+                Quaternion.AngleAxis(
+                    angle,
+                    centerPoint.up
+                );
+
+
+            Vector3 direction =
+                rotation * centerPoint.forward;
+
+
+
+            RaycastHit[] hits =
+                Physics.RaycastAll(
+                    centerPoint.position,
+                    direction,
+                    ultrasonicRange
+                );
+
+
+            foreach (RaycastHit hit in hits)
             {
-                if (!hit.collider.CompareTag(ballTag))
-                    minDistance = Mathf.Min(minDistance, hit.distance);
+
+                if (IsOwnCollider(hit.collider))
+                    continue;
+
+
+                if (hit.collider.CompareTag("TargetBall"))
+                    continue;
+
+
+                minDistance =
+                    Mathf.Min(
+                        minDistance,
+                        hit.distance
+                    );
+
+                break;
             }
 
+
+
             if (drawDebug)
-                Debug.DrawRay(centerPoint.position, direction * ultrasonicRange, Color.blue);
+            {
+                Debug.DrawRay(
+                    centerPoint.position,
+                    direction * ultrasonicRange,
+                    Color.blue
+                );
+            }
         }
 
-        return Mathf.Clamp01(minDistance / ultrasonicRange);
+
+        return minDistance;
     }
 
-    private float ReadIR(Transform point)
-    {
-        if (point == null) return 0f;
-        bool hit = Physics.Raycast(point.position, point.forward, irRange);
-        if (drawDebug)
-            Debug.DrawRay(point.position, point.forward * irRange, hit ? Color.red : Color.green);
-        return hit ? 1f : 0f;
-    }
 
-    private float ReadGripperIR()
-    {
-        if (gripperIRPoint == null) return 0f;
 
-        var hits = Physics.OverlapSphere(gripperIRPoint.position, gripperRange, ballLayer);
-        foreach (var col in hits)
+
+
+
+
+    // ==========================
+    // SIDE IR
+    // ==========================
+
+    float ReadIR(Transform point)
+    {
+        if (point == null)
+            return irRange;
+
+
+
+        RaycastHit[] hits =
+            Physics.RaycastAll(
+                point.position,
+                point.forward,
+                irRange
+            );
+
+
+
+        float distance = irRange;
+
+
+
+        foreach (RaycastHit hit in hits)
         {
-            if (col.CompareTag(ballTag)) return 1f;
+
+            if (IsOwnCollider(hit.collider))
+                continue;
+
+
+            distance =
+                Mathf.Min(
+                    distance,
+                    hit.distance
+                );
+
+
+            if (drawDebug)
+            {
+                Debug.DrawRay(
+                    point.position,
+                    point.forward * hit.distance,
+                    Color.red
+                );
+            }
+
+
+            return distance;
         }
 
-        return 0f;
+
+
+        if (drawDebug)
+        {
+            Debug.DrawRay(
+                point.position,
+                point.forward * irRange,
+                Color.green
+            );
+        }
+
+
+        return distance;
     }
 
-    private void OnDrawGizmos()
+
+
+
+
+
+
+
+    // ==========================
+    // GRIPPER IR
+    // ==========================
+
+    float ReadGripperIR()
     {
-        if (gripperIRPoint != null)
+        if (gripperIRPoint == null)
+            return gripperRange;
+
+
+
+        Collider[] hits =
+            Physics.OverlapSphere(
+                gripperIRPoint.position,
+                gripperRange,
+                ballLayer
+            );
+
+
+        float minDistance = gripperRange;
+
+
+
+        foreach (Collider col in hits)
+        {
+
+            if (col.CompareTag("TargetBall"))
+            {
+
+                float d =
+                    Vector3.Distance(
+                        gripperIRPoint.position,
+                        col.transform.position
+                    );
+
+
+                minDistance =
+                    Mathf.Min(
+                        minDistance,
+                        d
+                    );
+            }
+        }
+
+
+        return minDistance;
+    }
+
+
+
+
+
+
+
+    void OnDrawGizmos()
+    {
+
+        if (gripperIRPoint)
         {
             Gizmos.color = Color.yellow;
-            Gizmos.DrawWireSphere(gripperIRPoint.position, gripperRange);
+
+            Gizmos.DrawWireSphere(
+                gripperIRPoint.position,
+                gripperRange
+            );
+        }
+
+
+
+        if (centerPoint)
+        {
+            Gizmos.color = Color.blue;
+
+            Gizmos.DrawRay(
+                centerPoint.position,
+                centerPoint.forward * ultrasonicRange
+            );
         }
     }
 }
